@@ -99,7 +99,7 @@ pubkey = sec.get_pubkey()
 
 The Segwit V1 output which features both taproot & schnorr has the following script pattern: 
 
-* `[01]``[00/01 + Pubkey_x_coordinate(32B)]` 
+* `[01]` `[00/01 + Pubkey_x_coordinate(32B)]` 
 
 The witness program is simply a 33B public key, with the public key y-coordinate oddness being represented by the least significant bit of the first byte (The other bits are reserved for future versions). We use a convenience method to derive a Segwit address which encodes our output.
 
