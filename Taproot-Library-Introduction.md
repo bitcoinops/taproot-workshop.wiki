@@ -1,21 +1,22 @@
-For the purposes of demonstrating the future features of Schnorr and Taproot to the Bitcoin developer community, we have developed an extended Python library on top of Pieter Wuille's Taproot Bitcoin Core branch, which provides classes and methods to build more sophisticated Taproot transactions and various advanced Schnorr signature schemes.
+For the purposes of demonstrating the features of Schnorr and Taproot to the Bitcoin developer community, we have developed an extended Python library on top of Pieter Wuille's Taproot Bitcoin Core branch, which provides Python classes and methods to build more sophisticated Taproot transactions and various Schnorr signature schemes for preliminary evaluation.
 
-Our taproot/schnorr library is an extension of the Bitcoin python test framework, located in an experimental taproot bitcoin branch. You will find the current build in the [Optech Bitcoin Taproot Branch](https://github.com/bitcoinops/bitcoin/tree/optech-taproot). Please clone and build the bitcoind binary with taproot support before continuing.
+Our Taproot/Schnorr library is an extension of the Bitcoin python test framework, located in the dedicated [Optech Bitcoin Taproot Branch](https://github.com/bitcoinops/bitcoin/tree/optech-taproot). Please clone and build this Bitcoin Core branch with taproot support before continuing.
 
 ![fct_test_library](files/taproot_library_introduction0.jpg)
 
-*Note: This Library build is intended for demonstrative and educational purposes only.*
+The basic toolset introduced in this section is used repeatedly throughout the materials in this repository to introduce the user to more advanced Schnorr and Taproot examples and use-cases.
 
+*Note: This Library is intended for demonstrative and educational purposes only.*
 
 ## 1. Functional Test Library
 
-An easy way to import the desired library modules from the Bitcoin repository to an external python project is to add the full path of the bitcoin functional test directory to your path variable. Remember this should be the path to the [Optech Bitcoin Taproot Branch]().
+An easy way to import the desired library modules from the Bitcoin repository to an external python project is to simply add the full path of the bitcoin functional test directory to your path variable. Remember this should be the path to the [Optech Bitcoin Taproot Branch]().
 
 ```python
 import sys
-sys.path.insert(0, "/full path to .../bitcoin/test/functional")
+sys.path.insert(0, "/full-path-to-bitcoin-with-taproot/bitcoin/test/functional")
 ```
-Now we can import any type of class from the Bitcoin Core Test framework and use them locally.
+We can now import classes from the Bitcoin Core Test framework and use them in our local Python project.
 
 ```python
 from test_framework.key import ECKey, ECPubkey
@@ -31,11 +32,13 @@ print(public_key.get_bytes().hex())
 # '02325b36ca3bab32f1e79f4ea3a4d6ea92d6c89044d54b487e787fd59adb2d1e97'
 ```
 
+There are many more useful Python classes in Bitcoin Core of course, some of which will be introduced below. Feel free to navigate through the `bitcoin/test/functional/test_framework` folder when constructing and signing Bitcoin transactions. However, it can also be helpful to fund and test signed transactions against a Bitcoind node or utilize the Bitcoin Core wallet. These are conveniently accessible from the Test Wrapper object described next.
+
 ## 2. Functional Test Wrapper
 
 ![test_wrapper](files/taproot_library_introduction1.jpg)
 
-We have added a convenience class called the TestWrapper the Taproot Bitcoin branch. The TestWrapper essentially manages rpc and bitcoind processes for you during its lifetime, so you can conveniently access rpc methods of the underlying nodes. The `setup()` initiates the daemon processes and temporary data and logging directories.
+We have added a convenience class called the TestWrapper to the library. The TestWrapper essentially manages rpc and bitcoind processes for you during its lifetime, enabling access to rpc methods of the underlying nodes without having to manually (multiple) daemon processes and respective data directories. The TestWrapper inherits its functionality from the Bitcoin Core functional test framework, which is used to run integration tests for Bitcoin Core. Calling the `setup()` method initiates the daemon processes, temporary data and logging directories.
 
 ```python
 from test_framework.test_wrapper import TestWrapper
@@ -45,7 +48,7 @@ test.setup()
 
 # TestFramework (INFO): Initializing test directory /var/folders/.../bitcoin_func_test...
 ```
-We can now access the rpc methods of all bitcoind nodes managed by the TestWrapper object. This includes validation, wallet and mining functionality.
+ Note that the TestWrapper can be initialized with many of the same arguments as the Bitcoin test framework. See [here](https://github.com/bitcoinops/bitcoin/blob/optech-taproot/test/functional/test_framework/test_wrapper.py#L36) for more TestWrapper settings. Once the setup method returns, we can access the rpc methods of all bitcoind nodes managed by the TestWrapper object. This includes validation, wallet and mining functionality.
 
 ```python
 test.nodes[0].getmempoolinfo()
@@ -63,11 +66,11 @@ test.shutdown()
 
 ## 3. Example: Creating and Broadcasting a Schnorr Transaction.
 
-As an introductory example to the library, we provide an example of spending a simple taproot output with a Schnorr signature. We will refer to this as a Schnorr transaction, as we are not committing a taproot to the output pubkey. However, to the observer, it will be indistinguishable from an output which has a tweaked pubkey.
+As an introductory example to the library, we will spend a Segwit v1 output with a Schnorr signature. Both Taproot and Schnorr are proposed to be available to version 1 Segwit programs, but we will refer to this as a Schnorr transaction here, as we are not committing a taproot to the output public key. To the on-chain observer, however, this output will be indistinguishable from another version 1 Segwit output with a tweaked public key.
 
-**Generating Coins for the Bitcoin Wallet**
+**Generating coins for the Bitcoin wallet**
 
-We begin by generating UTXO's which we can later spend with manually-written transactions. We begin by generating several blocks and directing the coinbase utxo's to the local bitcoin core wallet.
+We begin by generating coins which we can send to our Segwit V1 output. This is accomplished by generating several blocks and directing the reward coins to the Bitcoin Core wallet.
 
 ```python
 test = TestWrapper()
@@ -80,11 +83,11 @@ print('Balance:', bal)
 # TestFramework (INFO): Initializing test directory /var/folders/.../bitcoin_func_test...
 # Balance: 50.00000000
 ```
-We can now send these 50 coins to any address from the `test.nodes[i].sendtoaddress()`/`.sendmany()` rpc interface.
+There are now 50 Bitcoins available in the wallet of `test.nodes[0]`, which we can send to any address with the `test.nodes[0].sendtoaddress()`/`.sendmany()` rpc methods.
 
-**Sending funds TO a Segwit V1 Output**
+**Sending funds to a Segwit V1 output**
 
-Let us build a simple v1 segwit output. Let us first generate a set of key pairs.
+In order to construct a Segwit V1 output, we must first generate a set of key pairs.
 
 ```python
 from test_framework.key import ECKey, ECPubKey
@@ -94,20 +97,24 @@ sec.generate()
 pubkey = sec.get_pubkey()
 ```
 
-We can now create our taproot output with our previously generated public key. The version segwit output which features taproot & schnorr consists
-of `[01][00/01 + Pubkey_x_coordinate]`. In this version 1 of segwit, the witness programm is simply a 33B public key, with the public key y-coordinate oddness being represented by the least significant bit of the first byte. We use a convenience method to derive a segwit address which encodes our output.
+The Segwit V1 output which features both taproot & schnorr has the following script pattern: `[01][00/01 + Pubkey_x_coordinate]`. The witness program is simply a 33B public key, with the public key y-coordinate oddness being represented by the least significant bit of the first byte (The other bits are reserved for future versions). We use a convenience method to derive a Segwit address which encodes our output.
 
 ```python
 from test_framework.address import program_to_witness
 
+# [02/03][Pubkey_x_coordinate]
 pubkey_data = pubkey.get_bytes()
+
+# [01][00/01 + Pubkey_x_coordinate]
 pubkey_data_v1 = bytes([pubkey_data[0] & 1]) + pubkey_data[1:]
 segwit_address = program_to_witness(1, pubkey_data_v1)
 print('Segwit address:', segwit_address)
 
 # Segwit address: bcrt1pqyxknmvgmf6tc6dnukkcqfukzrua43mhxqxvxnuduzw3qsuekqgnwtym7up
 ```
-Let us now send wallet funds generated from the mined blocks to this address with the `sendtoaddress` rpc command. After sending our desired amount to the segwit address from the bitcoin wallet and rpc interface, we must reconstruct the transaction signed by the wallet. We do this by requesting the raw transaction hex string from the bitcoin node, and deserializing the transaction hex locally into our `CTransaction` object.
+Let us now send wallet funds generated from the mined blocks to this address with the `sendtoaddress` rpc command. Afterwards, we will reconstruct the transaction signed and broadcast by the Bitcoin Core wallet locally, so it we can conveniently refer to its output(s) when we construct the spending transaction.
+
+Reconstructing the wallet transaction is down by requesting the raw wallet transaction hex from the bitcoin node, and deserializing the transaction hex locally into a `CTransaction` object.
 
 ```python
 from test_framework.messages import CTransaction
@@ -118,17 +125,18 @@ txid = test.nodes[0].sendtoaddress(segwit_address, balance / 100000)
 tx_hex = test.nodes[0].getrawtransaction(txid)
 
 tx = CTransaction()
+
+# Deserialize method takes a byte stream.
 tx.deserialize(BytesIO(bytes.fromhex(tx_hex)))
 tx.rehash()
 
 # Check if the transaction was correctly deserialized.
 assert(txid == tx.sha256.to_bytes(32,'big').hex())
 ```
-It is convenient to reconstruct this funding transaction locally after instructing the wallet to send it, since we can now easily refer to its output(s) when spending it in the next step.
 
-**Sending funds FROM a Segwit V1 Output**
+**Spending our Segwit V1 output**
 
-Let us know spend our segwit output back to the bitcoin core wallet with a Schnorr signature. We must first, however, determine which of the outputs from the funding transaction, since there is a change output generated by the wallet, which has a random index generated by the core wallet to improve coin privacy.
+Let us now spend our Segwit output back to the Bitcoin Core wallet with a Schnorr signature. There is one more minor step, however, to determine which of the outputs from the funding transaction actually contain the output we want to spend manually. Consider that the wallet must always construct at least one change output for each transaction, and will set the change output index randomly to preserve coin privacy. We must therefore always check when output index has been assigned to our Segwit V1 output.
 
 ```python
 from test_framework.script import CScript, OP_1
@@ -142,7 +150,7 @@ while (output.scriptPubKey != CScript([OP_1, pubkey_data_v1])):
 output_value = output.nValue
 ```
 
-We then can begin to build the transaction which sends the amount in this output back to the wallet.
+We then build the transaction which sends the amount in this output back to the wallet.
 
 ```python
 from test_framework.messages import COutPoint, CTxIn, CTxOut
@@ -197,4 +205,4 @@ print(test.nodes[0].testmempoolaccept([tx_schnorr_str]))
 # [{'txid': '6b6087367d5cdb045576dd33d982f043bc1b00b7f99491ae65b669f52fdcf13c', 'allowed': True}]
 ```
 
-Congratulations, you have now signed and broadcast a Schnorr Transaction in Bitcoin!
+Congratulations, you have now signed and broadcast a Schnorr Transaction in Bitcoin! Note how we have used the Python Libraries to construct and sign transactions, and then queried the (Schnorr & Taproot enabled) Bitcoin Core daemon via the TestWrapper object to mine coins and send these to user-defined outputs. The remainder of the wiki documentation and Optech Jupyter exercises in this repository will use these Python basic tools repeatedly to introduce you to more advanced Schnorr and Taproot features.
