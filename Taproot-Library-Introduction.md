@@ -97,7 +97,11 @@ sec.generate()
 pubkey = sec.get_pubkey()
 ```
 
-The Segwit V1 output which features both taproot & schnorr has the following script pattern: `[01][00/01 + Pubkey_x_coordinate]`. The witness program is simply a 33B public key, with the public key y-coordinate oddness being represented by the least significant bit of the first byte (The other bits are reserved for future versions). We use a convenience method to derive a Segwit address which encodes our output.
+The Segwit V1 output which features both taproot & schnorr has the following script pattern: 
+
+* `[01]``[00/01 + Pubkey_x_coordinate(32B)]` 
+
+The witness program is simply a 33B public key, with the public key y-coordinate oddness being represented by the least significant bit of the first byte (The other bits are reserved for future versions). We use a convenience method to derive a Segwit address which encodes our output.
 
 ```python
 from test_framework.address import program_to_witness
@@ -205,4 +209,6 @@ print(test.nodes[0].testmempoolaccept([tx_schnorr_str]))
 # [{'txid': '6b6087367d5cdb045576dd33d982f043bc1b00b7f99491ae65b669f52fdcf13c', 'allowed': True}]
 ```
 
-Congratulations, you have now signed and broadcast a Schnorr Transaction in Bitcoin! Note how we have used the Python Libraries to construct and sign transactions, and then queried the (Schnorr & Taproot enabled) Bitcoin Core daemon via the TestWrapper object to mine coins and send these to user-defined outputs. The remainder of the wiki documentation and Optech Jupyter exercises in this repository will use these Python basic tools repeatedly to introduce you to more advanced Schnorr and Taproot features.
+Congratulations, you have now signed and broadcast a Schnorr Transaction in Bitcoin! Note how we have used the Python Libraries to construct and sign transactions, and then queried the (Schnorr & Taproot enabled) Bitcoin Core daemon via the TestWrapper object to mine coins and send these to user-defined outputs. 
+
+The remainder of the wiki documentation and Optech Jupyter exercises in this repository will use these Python basic tools repeatedly to introduce you to more advanced Schnorr and Taproot features.
