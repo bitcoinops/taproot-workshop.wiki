@@ -68,7 +68,7 @@ test.shutdown()
 
 As an introductory example to the library, we will spend a Segwit v1 output with a Schnorr signature. Both Taproot and Schnorr are proposed to be available to version 1 Segwit programs, but we will refer to this as a Schnorr transaction here, as we are not committing a taproot to the output public key. To the on-chain observer, however, this output will be indistinguishable from another version 1 Segwit output with a tweaked public key.
 
-**Generating coins for the Bitcoin wallet**
+### Generating coins for the Bitcoin wallet
 
 We begin by generating coins which we can send to our Segwit V1 output. This is accomplished by generating several blocks and directing the reward coins to the Bitcoin Core wallet.
 
@@ -85,7 +85,7 @@ print('Balance:', bal)
 ```
 There are now 50 Bitcoins available in the wallet of `test.nodes[0]`, which we can send to any address with the `test.nodes[0].sendtoaddress()`/`.sendmany()` rpc methods.
 
-**Sending funds to a Segwit V1 output**
+### Sending funds to a Segwit V1 output
 
 In order to construct a Segwit V1 output, we must first generate a set of key pairs.
 
@@ -138,7 +138,7 @@ tx.rehash()
 assert(txid == tx.sha256.to_bytes(32,'big').hex())
 ```
 
-**Spending our Segwit V1 output**
+### Spending our Segwit V1 output
 
 Let us now spend our Segwit output back to the Bitcoin Core wallet with a Schnorr signature. There is one more minor step, however, to determine which of the outputs from the funding transaction actually contain the output we want to spend manually. Consider that the wallet must always construct at least one change output for each transaction, and will set the change output index randomly to preserve coin privacy. We must therefore always check when output index has been assigned to our Segwit V1 output.
 
